@@ -8,6 +8,13 @@ v3.1.1
 
 - `AuthenticationFailedEvent.Context` is now `c.Copy()` instead of the live `*gin.Context`. The event is dispatched async, and gin recycles the context for the next request once the handler returns, so a subscriber could read (or write) another request's data, or panic on a nil `Request.GetBody`. Subscribers need no change.
 
+v3.1.3
+------------
+
+### Changed
+
+- `ExcludeHandlers`, `TargetHandlers` and `TargetOneOffTokenHandlers` patterns are compiled once, when the config is initialised, instead of on every request. An invalid pattern is still skipped, but it is logged only once, at that point. Modifying the configured slices after the initialisation no longer has any effect.
+
 v3.1.0
 ------------
 

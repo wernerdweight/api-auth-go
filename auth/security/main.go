@@ -8,36 +8,11 @@ import (
 	"github.com/wernerdweight/api-auth-go/v3/auth/contract"
 	"log"
 	"net/http"
-	"regexp"
 )
 
 func shouldAuthenticate(c *gin.Context) bool {
-	excludeHandlers := config.ProviderInstance.GetExcludeHandlers()
-	if nil != excludeHandlers && len(*excludeHandlers) > 0 {
-		for _, excludeHandler := range *excludeHandlers {
-			matched, err := regexp.MatchString(excludeHandler, c.Request.URL.String())
-			if nil != err {
-				log.Printf("can't match exclude handler pattern '%s': %v", excludeHandler, err)
-			}
-			if matched {
-				return false
-			}
-		}
-	}
-	targetHandlers := config.ProviderInstance.GetTargetHandlers()
-	if nil == targetHandlers || len(*targetHandlers) == 0 {
-		return true
-	}
-	for _, targetHandler := range *targetHandlers {
-		matched, err := regexp.MatchString(targetHandler, c.Request.URL.String())
-		if nil != err {
-			log.Printf("can't match target handler pattern '%s': %v", targetHandler, err)
-		}
-		if matched {
-			return true
-		}
-	}
-	return false
+	url := c.Request.URL.String()
+	return !config.ProviderInstance.IsExcludedHandler(url) && config.ProviderInstance.IsTargetHandler(url)
 }
 
 func shouldAuthenticateByOneOffToken(c *gin.Context) bool {
@@ -54,22 +29,8 @@ func shouldAuthenticateByApiKey(c *gin.Context) bool {
 
 func authenticateApiClientByOneOffToken(c *gin.Context) (contract.ApiClientInterface, *contract.AuthError) {
 	// check if one-off token is allowed for the current request
-	targetHandlers := config.ProviderInstance.GetTargetOneOffTokenHandlers()
-	if nil != targetHandlers && len(*targetHandlers) > 0 {
-		inScope := false
-		for _, targetHandler := range *targetHandlers {
-			matched, err := regexp.MatchString(targetHandler, c.Request.URL.String())
-			if nil != err {
-				log.Printf("can't match one-off token target handler pattern '%s': %v", targetHandler, err)
-			}
-			if matched {
-				inScope = true
-				break
-			}
-		}
-		if !inScope {
-			return nil, contract.NewAuthError(contract.OneOffTokenNotAllowed, nil)
-		}
+	if !config.ProviderInstance.IsTargetOneOffTokenHandler(c.Request.URL.String()) {
+		return nil, contract.NewAuthError(contract.OneOffTokenNotAllowed, nil)
 	}
 
 	token := c.Request.Header.Get(constants.OneOffTokenHeader)

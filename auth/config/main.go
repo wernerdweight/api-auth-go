@@ -8,7 +8,10 @@ import (
 )
 
 type Provider struct {
-	config contract.Config
+	config                    contract.Config
+	excludeHandlers           handlerPatterns
+	targetHandlers            handlerPatterns
+	targetOneOffTokenHandlers handlerPatterns
 }
 
 func (p *Provider) IsApiKeyModeEnabled() bool {
@@ -218,10 +221,12 @@ func (p *Provider) Init(config contract.Config) {
 
 	if nil != config.TargetHandlers {
 		p.config.TargetHandlers = config.TargetHandlers
+		p.targetHandlers = compileHandlerPatterns("target", config.TargetHandlers)
 	}
 
 	if nil != config.ExcludeHandlers {
 		p.config.ExcludeHandlers = config.ExcludeHandlers
+		p.excludeHandlers = compileHandlerPatterns("exclude", config.ExcludeHandlers)
 	}
 
 	if nil != config.ExcludeOptionsRequests {
@@ -234,6 +239,7 @@ func (p *Provider) Init(config contract.Config) {
 
 	if nil != config.TargetOneOffTokenHandlers {
 		p.config.TargetOneOffTokenHandlers = config.TargetOneOffTokenHandlers
+		p.targetOneOffTokenHandlers = compileHandlerPatterns("one-off token target", config.TargetOneOffTokenHandlers)
 	}
 
 	p.warnAboutFUPWithoutCache()
